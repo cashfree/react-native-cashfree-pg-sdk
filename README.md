@@ -28,6 +28,14 @@ Add the following code to application's info.plist file.
 </array>
 ```
 
+### Android
+Version 2.6.0 and later use Cashfree Android SDK 2.8.0, which depends on `androidx.browser:browser:1.10.0`. Your app must build with:
+
+- `compileSdk` 36 or higher
+- Android Gradle Plugin 8.9.1 or higher. Use 8.10 or higher, the first release that officially supports API level 36 (it needs Gradle 8.11.1 or higher).
+
+If your app cannot move to these versions yet, stay on 2.5.2 and pin it as `~2.5.2` (or exactly `2.5.2`) so that `^` ranges do not pick up 2.6.0.
+
 ## Usage
 
 ```js
