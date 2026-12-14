@@ -50,16 +50,16 @@ Add the following code to application's info.plist file.
 ```
 
 ### Android
-Version 2.6.0 and later use Cashfree Android SDK 2.8.0. It depends on `androidx.browser:browser:1.10.0`, which brings in the Kotlin standard library 2.1.20. Your app must build with:
+This SDK uses Cashfree Android SDK 2.8.0. It depends on `androidx.browser:browser:1.10.0`, which brings in the Kotlin standard library 2.1.20. Your app must build with:
 
 - `compileSdk` 36 or higher
 - Android Gradle Plugin 8.9.1 or higher. Use 8.10 or higher, the first release that officially supports API level 36.
 - Gradle 8.11.1 or higher (the release notes of each AGP version list the Gradle version it needs)
 - Kotlin Gradle plugin 2.1 or higher. A Kotlin 1.x compiler fails with "Module was compiled with an incompatible version of Kotlin" (seen with 1.8.0)
 
-React Native's own Gradle plugin must also work with these versions. In our tests the Gradle plugin of React Native 0.73.5 did not build on Gradle 8.11.1 and did not load with Kotlin Gradle plugin 2.x, so an app on such a React Native version cannot use 2.6.0.
+React Native's own Gradle plugin must also work with these versions. In our tests the Gradle plugin of React Native 0.73.5 did not build on Gradle 8.11.1 and did not load with Kotlin Gradle plugin 2.x, so an app on such a React Native version cannot build with Android SDK 2.8.0.
 
-If your app cannot move to these versions yet, stay on 2.5.2 and pin it as `~2.5.2` (or exactly `2.5.2`) so that `^` ranges do not pick up 2.6.0.
+If your app cannot move to these versions yet, stay on 3.0.1, which uses Android SDK 2.7.1, and pin it exactly (`3.0.1`, with no `^` or `~`) so that a later release does not pick up Android SDK 2.8.0.
 
 ## Usage
 
