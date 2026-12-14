@@ -19,7 +19,7 @@ android {
   namespace "com.reactnativecashfreepgsdk"
     defaultConfig {
       minSdkVersion 21
-      compileSdk 35
+      compileSdk 36
     }
 
     buildTypes {
