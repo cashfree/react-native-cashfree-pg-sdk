@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is the **react-native-cashfree-pg-sdk** — a React Native SDK that bridges JavaScript and native payment processing (iOS/Android) for Cashfree Payment Gateway. It is distributed as an NPM package with native modules on both platforms.
 
-Current version: **3.1.0** (iOS native: 2.5.3, Android native: 2.8.0)
+Current version: **3.1.1** (iOS native: 2.5.3, Android native: 2.8.1)
 
 **Requires React Native 0.73.0 or newer.** As of 3.0.0 the SDK is a codegen TurboModule on
 both platforms and no longer depends on React Native's legacy-module interop layer; it still
@@ -100,7 +100,7 @@ The module still works with the interop layer off and, unmodified, on the legacy
 - [CashfreePgApiModule.java](android/src/main/java/com/reactnativecashfreepgsdk/CashfreePgApiModule.java) — `extends NativeCashfreePgApiSpec`, the abstract base class codegen generates from `src/NativeCashfreePgApi.ts`. Implements `CFCheckoutResponseCallback`, `CFEventsSubscriber`, `CFSubscriptionResponseCallback`. Parses JSON payment data from JS, calls Cashfree Android SDK, emits events via `RCTDeviceEventEmitter` (moved from `NativeAppEventEmitter` — see migration notes if you were listening directly instead of via `setCallback`). Subscription element methods: `doSubsCardPayment`, `doSubsUPIPayment`, `doSubsNBPayment` (routed by `doSubscriptionElementPayment`). `getInstalledUpiApps` resolves its Promise with a JSON string (`"[]"` on an empty list).
   - **Callback re-registration is load-bearing.** Every payment method calls `registerCheckoutCallback()` (or `registerSubscriptionCallback()`) before starting, so the current module instance always receives the result — including after Android recreates the host Activity when a UPI app returns. It sets a single callback rather than appending, so it never duplicates. Do not "simplify" it down to the one call in `setCallback()`. iOS needs no equivalent.
 - `CashfreePgApiPackage.java` — `extends TurboReactPackage`, registers the module with React Native for both architectures.
-- Gradle dependency: `com.cashfree.pg:api:2.8.0`.
+- Gradle dependency: `com.cashfree.pg:api:2.8.1`.
 
 ### Build output (`lib/`)
 
