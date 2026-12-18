@@ -48,10 +48,9 @@ export NODE_USE_SYSTEM_CA=1
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/spm-verify.XXXXXX")"
 LOGS="$WORK/logs"; mkdir -p "$LOGS"
 APP="$WORK/$APP_NAME"
-METRO_PID=""; LOG_PID=""
+METRO_PID=""
 
 cleanup() {
-  [ -n "$LOG_PID" ] && kill "$LOG_PID" 2>/dev/null
   if [ -n "$METRO_PID" ]; then pkill -P "$METRO_PID" 2>/dev/null; kill "$METRO_PID" 2>/dev/null; fi
 }
 trap cleanup EXIT
@@ -166,14 +165,13 @@ fi
 # 8. Install, launch (never under --console: that ties the app to the launcher) and observe.
 xcrun simctl uninstall "$UDID" "$BUNDLE_ID" > /dev/null 2>&1
 step install xcrun simctl install "$UDID" "$APP_BUNDLE"
-# Streamed from inside the simulator: the host's `log stream` needs admin rights.
-xcrun simctl spawn "$UDID" log stream --level debug --style compact --predicate 'eventMessage CONTAINS "SPM_VERIFY"' > "$LOGS/device.log" 2>&1 &
-LOG_PID=$!
-sleep 2
 say "launch"
 xcrun simctl launch "$UDID" "$BUNDLE_ID" > "$LOGS/launch.log" 2>&1 || fail "launch failed: $(tail -1 "$LOGS/launch.log")"
 sleep "$OBSERVE_SECONDS"
-kill "$LOG_PID" 2>/dev/null; LOG_PID=""
+# Read the log afterwards rather than streaming it: a stream attaches a moment after
+# launch and would miss the first markers. Run inside the simulator (no admin needed).
+xcrun simctl spawn "$UDID" log show --info --debug --style compact --last 5m \
+  --predicate 'eventMessage CONTAINS "SPM_VERIFY"' > "$LOGS/device.log" 2>&1
 
 # 9. Verdict.
 running=$(xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | awk -v id="UIKitApplication:$BUNDLE_ID" 'index($3, id) == 1 && $1 != "-" {print $1}' | head -1)

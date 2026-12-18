@@ -20,7 +20,10 @@ describe('iOS source layout', () => {
       .readdirSync(path.join(root, 'ios', 'Swift'))
       .filter((f) => f.endsWith('.swift'))
       .sort();
-    expect(swiftDir).toEqual(['CashfreeEmitter.swift', 'CashfreePgApi.swift']);
+    expect(swiftDir).toEqual([
+      'CashfreeEmitter.swift',
+      'CashfreePgApi.swift',
+    ]);
   });
 
   it('adapter does not import the Swift module', () => {
@@ -140,5 +143,15 @@ describe('podspec', () => {
     expect(podspec).toContain('s.dependency "CashfreePG", "2.5.3"');
     expect(podspec).toContain(':ios => "13.0"');
     expect(podspec).toContain('s.frameworks = "WebKit"');
+  });
+});
+
+describe('spm-verify harness', () => {
+  const script = (): string => read('scripts/spm-verify/run.sh');
+
+  it('reads the device log after the run instead of streaming it', () => {
+    // `log stream` attaches after the app has already logged its first markers.
+    expect(script()).not.toContain('log stream');
+    expect(script()).toContain('log show');
   });
 });
