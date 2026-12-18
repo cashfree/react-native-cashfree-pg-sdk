@@ -57,3 +57,88 @@ describe('iOS source layout', () => {
     }
   });
 });
+
+describe('Package.swift', () => {
+  const pkg = JSON.parse(read('package.json'));
+  const manifest = (): string => read('Package.swift');
+
+  it('exposes the library product named by swiftpmConfig', () => {
+    expect(pkg.swiftpmConfig.name).toBe('ReactNativeCashfreePgSdk');
+    expect(manifest()).toContain('.library(name: "ReactNativeCashfreePgSdk"');
+  });
+
+  it('links all five native products at exactly 2.6.0', () => {
+    const m = manifest();
+    expect(m).toContain('exact: "2.6.0"');
+    for (const name of [
+      'CashfreePG',
+      'CashfreePGUISDK',
+      'CashfreePGCoreSDK',
+      'CashfreeAnalyticsSDK',
+      'CFNetworkSDK',
+    ]) {
+      expect(m).toContain(`.product(name: "${name}", package: "core-ios-sdk")`);
+    }
+  });
+
+  it("uses RN's fixed relative paths and header products", () => {
+    const m = manifest();
+    expect(m).toContain(
+      '.package(name: "ReactNative", path: "../../../../xcframeworks")'
+    );
+    expect(m).toContain(
+      '.package(name: "React-GeneratedCode", path: "../../../ios")'
+    );
+    for (const name of [
+      'ReactHeaders',
+      'ReactNativeHeaders',
+      'ReactNativeDependenciesHeaders',
+    ]) {
+      expect(m).toContain(`.product(name: "${name}", package: "ReactNative")`);
+    }
+    expect(m).toContain(
+      '.product(name: "ReactAppHeaders", package: "React-GeneratedCode")'
+    );
+  });
+
+  it('defines the build flags', () => {
+    const m = manifest();
+    expect(m).toContain('RCT_NEW_ARCH_ENABLED');
+    expect(m).toContain('CASHFREE_SWIFTPM');
+    expect(m).toContain('.define("DEBUG", .when(configuration: .debug))');
+    expect(m).toContain('.define("NDEBUG", .when(configuration: .release))');
+  });
+
+  it('defines CASHFREE_SWIFTPM for the Swift target too', () => {
+    expect(manifest()).toContain('.define("CASHFREE_SWIFTPM")');
+  });
+
+  it('links WebKit and targets iOS 15 / C++20', () => {
+    const m = manifest();
+    expect(m).toContain('.linkedFramework("WebKit")');
+    expect(m).toContain('.iOS(.v15)');
+    expect(m).toContain('.cxx20');
+  });
+});
+
+describe('package.json', () => {
+  const pkg = JSON.parse(read('package.json'));
+
+  it('ships the manifest', () => {
+    expect(pkg.files).toContain('Package.swift');
+  });
+
+  it('keeps the turbo tag and RN floor', () => {
+    expect(pkg.publishConfig.tag).toBe('turbo');
+    expect(pkg.peerDependencies['react-native']).toBe('>=0.73.0');
+  });
+});
+
+describe('podspec', () => {
+  it('is unchanged', () => {
+    const podspec = read('react-native-cashfree-pg-sdk.podspec');
+    expect(podspec).toContain('s.dependency "CashfreePG", "2.5.3"');
+    expect(podspec).toContain(':ios => "13.0"');
+    expect(podspec).toContain('s.frameworks = "WebKit"');
+  });
+});

@@ -76,5 +76,10 @@ lib/
 .yarn/
 .claude/
 
+# SwiftPM artifacts
+.build/
+.swiftpm/
+Package.resolved
+
 # Internal design specs and plans (kept locally, not published)
 docs/superpowers/

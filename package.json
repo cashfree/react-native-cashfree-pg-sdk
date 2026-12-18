@@ -14,6 +14,7 @@
     "ios",
     "cpp",
     "react-native-cashfree-pg-sdk.podspec",
+    "Package.swift",
     "!lib/typescript/sampleApps",
     "!android/build",
     "!android/.gradle",
@@ -64,6 +65,9 @@
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
     "tag": "turbo"
+  },
+  "swiftpmConfig": {
+    "name": "ReactNativeCashfreePgSdk"
   },
   "codegenConfig": {
     "name": "RNCashfreePgApiSpec",
