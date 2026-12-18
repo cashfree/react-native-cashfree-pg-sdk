@@ -61,6 +61,9 @@ public class CashfreePgApiModule extends NativeCashfreePgApiSpec
 
   public CashfreePgApiModule(ReactApplicationContext reactContext) {
     super(reactContext);
+    // Fills the wrapper-version slot of the source tag. Each payment builds its tag when
+    // setCfsdkFramework/setCfSDKFlavour run, so this must happen before any payment.
+    CFPayment.CFSDKFramework.REACT_NATIVE.withVersion(BuildConfig.RN_SDK_VERSION);
   }
 
   @Override
@@ -72,7 +75,6 @@ public class CashfreePgApiModule extends NativeCashfreePgApiSpec
   @Override
   @ReactMethod
   public void doPayment(String cfPaymentString) {
-    Log.d("CashfreePgApiModule", cfPaymentString);
     try {
       Activity activity = getReactApplicationContext().getCurrentActivity();
       CFDropCheckoutPayment cfDropCheckoutPayment = DropPaymentParser.getDropCheckoutPayment(cfPaymentString);
@@ -92,7 +94,6 @@ public class CashfreePgApiModule extends NativeCashfreePgApiSpec
   @Override
   @ReactMethod
   public void doUPIPayment(String cfPaymentString) {
-    Log.d("CashfreePgApiModule", cfPaymentString);
     try {
       Activity activity = getReactApplicationContext().getCurrentActivity();
       CFUPIIntentCheckoutPayment cfupiIntentCheckoutPayment = DropPaymentParser.getUPICheckoutPayment(cfPaymentString);
@@ -112,7 +113,6 @@ public class CashfreePgApiModule extends NativeCashfreePgApiSpec
   @Override
   @ReactMethod
   public void doWebPayment(String sessionString) {
-    Log.d("CashfreePgApiModule Web", sessionString);
     CFSession cfSession = null;
     try {
       JSONObject jsonObject = new JSONObject(sessionString);
@@ -257,7 +257,6 @@ public class CashfreePgApiModule extends NativeCashfreePgApiSpec
   @Override
   @ReactMethod
   public void doElementUPIPayment(String upiPaymentData) {
-    Log.d("CashfreePgApiModule", upiPaymentData);
     CFSession cfSession = null;
     CFUPI cfupi = null;
     try {
@@ -301,7 +300,6 @@ public class CashfreePgApiModule extends NativeCashfreePgApiSpec
   @Override
   @ReactMethod
   public void doElementNBPayment(String nbPaymentData) {
-    Log.d("CashfreePgApiModule", nbPaymentData);
     CFSession cfSession = null;
     CFNetBanking cfNetBanking = null;
     try {

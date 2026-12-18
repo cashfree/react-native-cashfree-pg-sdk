@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is the **react-native-cashfree-pg-sdk** — a React Native SDK that bridges JavaScript and native payment processing (iOS/Android) for Cashfree Payment Gateway. It is distributed as an NPM package with native modules on both platforms.
 
-Current version: **3.1.1** (iOS native: 2.5.3, Android native: 2.8.1)
+Current version: **3.1.1** (iOS native: 2.5.3 under CocoaPods, 2.6.0 under SPM; Android native: 2.8.1)
 
 **Requires React Native 0.73.0 or newer.** As of 3.0.0 the SDK is a codegen TurboModule on
 both platforms and no longer depends on React Native's legacy-module interop layer; it still
@@ -91,9 +91,15 @@ The module still works with the interop layer off and, unmodified, on the legacy
 
 **iOS** ([ios/](ios/)):
 - [CashfreePgApiAdapter.h](ios/CashfreePgApiAdapter.h) / [CashfreePgApiAdapter.mm](ios/CashfreePgApiAdapter.mm) — The ObjC TurboModule adapter. It declares and implements the ObjC class **`CashfreePgApi`** (deliberately not renamed to match the file — React Native's TurboModule lookup resolves `NSClassFromString("CashfreePgApi")` directly, before consulting `RCTGetModuleClasses()`, so the class name is load-bearing and must stay `CashfreePgApi` regardless of the file's name). Under `RCT_NEW_ARCH_ENABLED` it conforms to the codegen'd `NativeCashfreePgApiSpec` protocol; otherwise to plain `RCTBridgeModule`. It is an `RCTEventEmitter` subclass — the single module that now emits every event (`cfSuccess`, `cfFailure`, `cfEvent`, `cfUpiApps`) via `supportedEvents`. Each exported method (`doPayment`, `doUPIPayment`, `doWebPayment`, `doSubscriptionPayment`, `doCardPayment`, `doElementUPIPayment`, `doElementNBPayment`, `doSubsCardPayment`, `doSubsUPIPayment`, `doSubsNBPayment`, `getInstalledUpiApps` (Promise-based), `setCallback`, `setEventSubscriber`, `removeEventSubscriber`) is a thin `RCT_EXPORT_METHOD` forwarding to `_impl`, an instance of `CashfreePgApiImpl`.
-- [CashfreePgApi.swift](ios/CashfreePgApi.swift) — The Swift implementation, exposed to ObjC as **`CashfreePgApiImpl`** (not `CashfreePgApi` — that ObjC name belongs to the adapter above; keeping the Swift class under a different bridged name avoids both compiling to `CashfreePgApi.o` and colliding at link time). Implements the actual payment logic via `CFPaymentGatewayService`, plus `getInstalledUpiApps` (resolves a JSON string; `"[]"` when no UPI app is installed). Callback is registered via `setCallback()` which calls `CFPaymentGatewayService.getInstance().setCallback(self)`. Implements `CFResponseDelegate` with `verifyPayment(order_id:)`, `onError(_:order_id:)`, and `receivedEvent(event_name:meta_data:)`, which hand off to `CashfreeEmitter` to emit back to JS.
-- `CashfreeEmitter.swift` — Singleton event dispatcher. Holds a reference to the registered `RCTEventEmitter` (now the adapter's `CashfreePgApi` instance itself, registered via `registerEventEmitterWithEventEmitter:` in the adapter's `init`) and calls `sendEvent`. The `allEvents` array here must match JS listener names.
-- CocoaPod: `CashfreePG 2.5.3` (declared in `react-native-cashfree-pg-sdk.podspec`; exact version pin, not pessimistic).
+- [ios/Swift/CashfreePgApi.swift](ios/Swift/CashfreePgApi.swift) — The Swift implementation, exposed to ObjC as **`CashfreePgApiImpl`** (not `CashfreePgApi` — that ObjC name belongs to the adapter above; keeping the Swift class under a different bridged name avoids both compiling to `CashfreePgApi.o` and colliding at link time). Implements the actual payment logic via `CFPaymentGatewayService`, plus `getInstalledUpiApps` (resolves a JSON string; `"[]"` when no UPI app is installed). Callback is registered via `setCallback()` which calls `CFPaymentGatewayService.getInstance().setCallback(self)`. Implements `CFResponseDelegate` with `verifyPayment(order_id:)`, `onError(_:order_id:)`, and `receivedEvent(event_name:meta_data:)`, which hand off to `CashfreeEmitter` to emit back to JS.
+- `ios/Swift/CashfreeEmitter.swift` — Singleton event dispatcher. Holds a reference to the registered `RCTEventEmitter` (now the adapter's `CashfreePgApi` instance itself, registered via `registerEventEmitterWithEventEmitter:` in the adapter's `init`) and calls `sendEvent`. The `allEvents` array here must match JS listener names.
+- CocoaPod: `CashfreePG 2.5.3` (declared in `react-native-cashfree-pg-sdk.podspec`; exact version pin, not pessimistic). 2.5.3 is the last version on CocoaPods trunk, which is read-only.
+- **Swift Package Manager** (RN 0.89+ default; CocoaPods stays supported) — see [Package.swift](Package.swift):
+  - Layout: Swift sources live only in `ios/Swift/` (SwiftPM cannot mix Swift and Objective-C in one target). `ios/` holds the Objective-C(++) target. `package.json` carries `swiftpmConfig.name` (`ReactNativeCashfreePgSdk`), which RN's autolinker uses to find the library product, and ships `Package.swift` in `files`.
+  - **`CashfreePgApiImplBridge.{h,m}`** is a plain-Objective-C wrapper over the Swift `CashfreePgApiImpl`/`CashfreeEmitter`. It is the only file that imports the Swift module, because `@import` is rejected in Objective-C++ (`CashfreePgApiAdapter.mm`). The `.mm` adapter only sees the bridge. Every `RCT_EXPORT_METHOD` in the adapter needs a matching `- (void)<name>` in the bridge header; a jest test enforces it.
+  - **`CASHFREE_SWIFTPM`** (defined by `Package.swift` for the Swift and Objective-C targets) switches the Swift import in the bridge (`@import ReactNativeCashfreePgSdkSwift;` vs the generated `react_native_cashfree_pg_sdk-Swift.h`) and `CashfreeNativeVersion.value` (`2.6.0` under SPM, `2.5.3` under CocoaPods).
+  - The manifest links all five `core-ios-sdk` products (`CashfreePG`, `CashfreePGUISDK`, `CashfreePGCoreSDK`, `CashfreeAnalyticsSDK`, `CFNetworkSDK`) at `exact: "2.6.0"`, plus Foundation, UIKit and `WebKit` (mirrors the podspec's `s.frameworks = "WebKit"`; the checkout UI uses `WKWebView`).
+  - RN resolves the manifest through a symlink under `<app>/ios/build/generated/autolinking/libs/`, so the relative paths to RN's xcframeworks and codegen output are fixed; do not "tidy" them. `DEBUG`/`NDEBUG` must follow the build configuration to match the prebuilt React framework.
 - Deleted in the TurboModule migration (do not resurrect): `CashfreePgApi.m` (ObjC bridge, superseded by the adapter), `CashfreeEventEmitter.swift`/`.m` (separate `RCTEventEmitter` subclass — the adapter is now the sole emitter).
 
 **Android** ([android/](android/)):
@@ -182,7 +188,11 @@ natively before every payment.
 - **TypeScript strict mode** enabled; avoid `any`.
 - **Prettier + ESLint** (`@react-native-community` config) enforced via pre-commit hooks (Husky + lint-staged).
 - **Commit messages** must follow Conventional Commits (enforced by commitlint).
-- **Versioning:** `package.json` `version` is the RN SDK version (the podspec and JS `version` field read it; JS sends it on every payment). `versionNumber` in `ios/CashfreePgApi.swift` tracks the **native iOS SDK** version (used in the `setPlatform` tag), not the RN version — bump it only with a native SDK bump, together with the `CashfreePG` pod and `com.cashfree.pg:api` Gradle versions.
+- **Versioning:** `package.json` `version` is the RN SDK version (the podspec and JS `version` field read it; JS sends it on every payment). `versionNumber` in `ios/Swift/CashfreePgApi.swift` reads `CashfreeNativeVersion.value` (`ios/Swift/CashfreeNativeVersion.swift`) and tracks the **native iOS SDK** version (used in the `setPlatform` tag), not the RN version — bump it only with a native SDK bump, together with the `CashfreePG` pod, the `Package.swift` pin and the `com.cashfree.pg:api` Gradle version.
+- **Source tag** (what each payment reports as its origin; the backend stores it): `{sdk}-{flavour}-{native SDK version}-{RN SDK version}-{device}-...`, for example `irnx-e-2.6.0-3.1.1-m-s-x-i-18.2` on iOS and `arnx-e-2.8.1-3.1.1-...` on Android. Flavours match Android's `CFSDKFlavour`: `d` drop, `i` UPI intent, `c` web checkout, `e` element (iOS subscription checkout keeps `sbc`).
+  - iOS builds the whole string in `CashfreePgApi.swift`: every flow must call `setPlatform`, or the native SDK reports the payment as a plain native iOS one (`iosx-...`). Slot 4 is `CashfreeRNVersion.value` (`ios/Swift/CashfreeRNVersion.swift`).
+  - Android: the native SDK builds the string. The module constructor calls `CFSDKFramework.REACT_NATIVE.withVersion(BuildConfig.RN_SDK_VERSION)` once, before any payment (each payment snapshots the tag when its framework and flavour are set). `android/build.gradle` reads `RN_SDK_VERSION` from `package.json`, so Android needs no bump.
+  - Never log payment payloads (session IDs, VPAs, card data) on either platform; a jest test guards the Android module.
 - **No `.js` copies in `src/`.** Metro resolves `.js` before `.ts`, so a stale `src/**/*.js` next to its `.ts` silently shadows it (the pre-3.0 `index.js` would resolve the old `NativeModules` code instead of the TurboModule). `src/` is TypeScript only; Metro and Jest read the `.ts` directly.
 - Build artifacts in `lib/` are **generated, not committed** — `lib/` is gitignored. The `prepare` script (`bob build`) regenerates it before `npm publish` and before git-dependency installs, so it is always present in the published tarball. Verify with `npm pack`.
 
@@ -199,15 +209,17 @@ Two release lines ship side by side:
 
 **When 3.x merges into `master`, remove both `"tag": "turbo"` entries** — in `publishConfig` (keep `registry`) and in `release-it.npm`. Left in, every later release keeps going to `turbo` and `latest` stays on the last 2.x. Then move `latest` with `npm dist-tag add react-native-cashfree-pg-sdk@<3.x version> latest` — `dist-tag` is not affected by `publishConfig`.
 
-1. **Bump.** A native SDK release touches four places, on both lines:
+1. **Bump.** A native SDK release touches these places (the SPM ones apply to 3.x only):
    - `react-native-cashfree-pg-sdk.podspec` — `CashfreePG`
+   - `Package.swift` — `exact:` on `core-ios-sdk`
+   - `ios/Swift/CashfreeNativeVersion.swift` — the two version literals (SPM and CocoaPods; the native iOS SDK version, not the RN version). A jest test pins each to its manifest.
    - `android/build.gradle` — `com.cashfree.pg:api`
-   - `ios/CashfreePgApi.swift` — `versionNumber` (the native iOS SDK version, not the RN version)
    - `package.json` — `version`
+   - `ios/Swift/CashfreeRNVersion.swift` — the same RN version, on **every** release (Swift cannot read `package.json` under SPM). A jest test fails if it differs from `package.json`.
 
    A new native method exposed to JS is more than a bump on 3.x: add it to the codegen spec (`src/NativeCashfreePgApi.ts`), the adapter (`ios/CashfreePgApiAdapter.mm`) and `CashfreePgApiModule.java`.
 2. **Bring in 2.x first.** After each 2.x release, merge `master` → `master_3.x.x` (merge, not cherry-pick). Then check that no `src/**/*.js` came along — `master` commits them, and one here silently shadows its `.ts` (see above).
-3. **Verify.** `yarn test`, `yarn typescript`, `yarn lint`, then build all three sample apps on both platforms. On iOS, a changed `CashfreePG` pin needs `pod update CashfreePG` — `pod install` alone keeps the old version from `Podfile.lock`.
+3. **Verify.** `yarn test`, `yarn typescript`, `yarn lint`, then build all three sample apps on both platforms, and run `scripts/spm-verify/run.sh` (see Platform-specific notes) for SPM and CocoaPods. On iOS, a changed `CashfreePG` pin needs `pod update CashfreePG` — `pod install` alone keeps the old version from `Podfile.lock`.
 4. **Publish and check the tags.**
    ```sh
    npm publish --dry-run --tag turbo   # confirm files, version and "with tag turbo"
@@ -225,7 +237,7 @@ Two release lines ship side by side:
 
 ## Platform-specific notes
 
-- **iOS minimum deployment target:** 13.0
+- **iOS minimum deployment target:** 13.0 under CocoaPods; the SPM manifest targets iOS 15 (React Native's own SPM floor).
 - **Android minSdkVersion:** 21, compileSdkVersion: 35
 - When changing the podspec or `build.gradle`, verify **all three** sample apps still build — they span RN 0.73 to 0.85, and the newest is the one that breaks first.
 - The native event names (`cfSuccess`, `cfFailure`, `cfEvent`, `cfUpiApps`) must stay in sync between the native emitters and the JS listeners in `src/index.ts`. On iOS, the authoritative list is now the hardcoded array in `supportedEvents` in `ios/CashfreePgApiAdapter.mm` (`CashfreeEventEmitter.swift` was deleted).
@@ -237,3 +249,11 @@ Two release lines ship side by side:
   # Then create .app bundle with Info.plist registering CFBundleURLTypes, install with:
   xcrun simctl install <SIMULATOR_ID> DummyApp.app
   ```
+- **SPM verification:** `scripts/spm-verify/run.sh --rn <version> --mode spm|pods [--config Debug|Release] [--use-frameworks static|dynamic] [--repo <path>]` packs the repo with `npm pack`, generates a fresh RN app in a scratch directory, builds it for the booted simulator, launches it and checks three log markers (JS to native, native to JS), that the app survives 20 seconds with no new crash report, and (SPM) that all five Cashfree frameworks are embedded. Prints one `RESULT … PASS|FAIL <reason>` line. Not published (outside `files`). Needs a booted simulator and roughly 5 GB free.
+- **Mac environment gotchas for the scripts above:**
+  - Behind a TLS-intercepting proxy Node needs `NODE_USE_SYSTEM_CA=1` (RN's artifact download otherwise fails with "fetch failed"). Never disable TLS verification.
+  - The default `pod` can be broken by user-level Ruby/Homebrew state; run it in a clean environment (`env -i HOME=$HOME PATH=/usr/bin:/bin:/opt/homebrew/bin:<node dir> LANG=en_US.UTF-8 NODE_USE_SYSTEM_CA=1 pod install`).
+  - `npm install <folder|tarball>` needs `--ignore-scripts` (the `prepare` script needs `bob`).
+  - Generate test apps with plain `react-native init`; `--install-pods false` leaves an SPM-default app half-set-up.
+  - Never launch the app under `simctl launch --console` (it ties the app to the launcher), and read the device log with `log show` afterwards, not `log stream` (it attaches too late and misses the first markers).
+  - Xcode 27 rejects iOS deployment targets below 15.0, so RN 0.73 pods builds need `IPHONEOS_DEPLOYMENT_TARGET=15.0` on the command line; RN 0.81's `fmt` does not compile with the Xcode 27 compiler.

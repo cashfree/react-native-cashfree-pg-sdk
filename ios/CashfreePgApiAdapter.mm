@@ -8,15 +8,10 @@
 // single target, silently colliding at link time. Keep the file named *Adapter*; only the
 // Objective-C class name inside it is `CashfreePgApi`.
 #import "CashfreePgApiAdapter.h"
-// CFResponseDelegate (used by CashfreePgApi's generated ObjC interface below) lives in
-// CashfreePGCoreSDK's own generated Swift header, which is a separate Clang submodule
-// (CashfreePGCoreSDK.Swift) not pulled in by a plain `@import CashfreePGCoreSDK;`. Import it
-// explicitly so the protocol is declared before react_native_cashfree_pg_sdk-Swift.h references it.
-#import <CashfreePGCoreSDK/CashfreePGCoreSDK-Swift.h>
-#import "react_native_cashfree_pg_sdk-Swift.h"
+#import "CashfreePgApiImplBridge.h"
 
 @implementation CashfreePgApi {
-  CashfreePgApiImpl *_impl;
+  CashfreePgApiImplBridge *_impl;
 }
 
 RCT_EXPORT_MODULE(CashfreePgApi)
@@ -24,8 +19,8 @@ RCT_EXPORT_MODULE(CashfreePgApi)
 - (instancetype)init
 {
   if (self = [super init]) {
-    _impl = [CashfreePgApiImpl new];
-    [[CashfreeEmitter sharedInstance] registerEventEmitterWithEventEmitter:self];
+    _impl = [CashfreePgApiImplBridge new];
+    [_impl registerEventEmitter:self];
   }
   return self;
 }

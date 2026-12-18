@@ -15,11 +15,19 @@ buildscript {
 apply plugin: 'com.android.library'
 apply plugin: 'com.facebook.react'
 
+// This package's version, reported in the wrapper slot of every payment's source tag.
+def rnSdkVersion = new groovy.json.JsonSlurper().parse(file("$projectDir/../package.json")).version
+
 android {
   namespace "com.reactnativecashfreepgsdk"
     defaultConfig {
       minSdkVersion 21
       compileSdk 36
+      buildConfigField "String", "RN_SDK_VERSION", "\"${rnSdkVersion}\""
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     buildTypes {

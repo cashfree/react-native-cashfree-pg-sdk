@@ -30,7 +30,7 @@
 
 		B3E7B5891CC2AC0600A0062D /* CashfreePgApi.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = CashfreePgApi.m; sourceTree = "<group>"; };
 		F4FF95D5245B92E700C19C63 /* CashfreePgApi-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "CashfreePgApi-Bridging-Header.h"; sourceTree = "<group>"; };
-		F4FF95D6245B92E800C19C63 /* CashfreePgApi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CashfreePgApi.swift; sourceTree = "<group>"; };
+		F4FF95D6245B92E800C19C63 /* CashfreePgApi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swift/CashfreePgApi.swift; sourceTree = "<group>"; };
 
 /* End PBXFileReference section */
 

@@ -35,6 +35,43 @@ cd ios && pod install
 - **Android:** autolinked; no extra setup. Rebuild the app after installing.
 - **New Architecture:** nothing to enable or configure. The SDK works with it on or off.
 
+### iOS with Swift Package Manager
+
+React Native 0.89 sets up new apps with Swift Package Manager (SPM) instead of CocoaPods, and this
+SDK supports both. You need **React Native 0.89 or later**; 0.88.2 also works with SPM turned on.
+
+```sh
+npm install react-native-cashfree-pg-sdk@turbo cashfree-pg-api-contract@2.2.0
+npx react-native spm update
+```
+
+- No `pod install`. The SDK ships a `Package.swift`, which React Native's SPM autolinking picks up.
+- New React Native apps use SPM by default; `--skip-spm` keeps CocoaPods. An app created with
+  CocoaPods stays on CocoaPods until you run `npx react-native spm add --deintegrate`.
+- The native iOS SDK differs by package manager: **2.6.0 under SPM** (from
+  [`cashfree/core-ios-sdk`](https://github.com/cashfree/core-ios-sdk)) and **2.5.3 under CocoaPods**,
+  the last version published there. CocoaPods trunk is read-only now, so newer native iOS SDK
+  versions reach this package through SPM only.
+- Android is unchanged.
+
+Tested with Xcode 27.2. **run** means built, launched on the iOS simulator, and a call checked
+in both directions between JavaScript and native; **build** means it compiles.
+
+| React Native | Package manager | Debug | Release |
+|---|---|---|---|
+| 0.89.1 | SPM | run | run |
+| 0.89.1 | CocoaPods | | run |
+| 0.88.2 | SPM | run | run |
+| 0.85.3 (Expo 56) | CocoaPods | | build |
+| 0.73.11 | CocoaPods | | build |
+
+Xcode 27 accepts iOS deployment targets from 15.0 only, so the 0.73.11 build used 15.0 and the
+iOS 13.0 CocoaPods floor was not exercised.
+
+CocoaPods with `use_frameworks!` is not supported yet: the build stops with
+`react_native_cashfree_pg_sdk-Swift.h` not found. Not covered: a real device, and iOS 13 or 14 at
+runtime.
+
 ### iOS
 Add the following code to application's info.plist file.
 ```xml
