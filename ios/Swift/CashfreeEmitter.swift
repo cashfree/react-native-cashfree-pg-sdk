@@ -5,6 +5,8 @@
 //  Created by Aabhas Jindal on 14/06/22.
 //
 
+import React
+
 @objc(CashfreeEmitter)
 public class CashfreeEmitter: NSObject {
 
