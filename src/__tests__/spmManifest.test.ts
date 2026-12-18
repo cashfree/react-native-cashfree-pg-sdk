@@ -188,4 +188,43 @@ describe('spm-verify harness', () => {
     expect(script()).not.toContain('log stream');
     expect(script()).toContain('log show');
   });
+
+  it('tags every marker with a per-run token', () => {
+    // Every run installs an app with the same bundle id that prints the same
+    // markers, so an untagged grep can PASS on an earlier run's log lines.
+    const app = read('scripts/spm-verify/App.tsx');
+    expect(app).toContain("const RUN = '__SPM_VERIFY_RUN__';");
+    expect(app).toContain('console.log(`SPM_VERIFY ${RUN} ${text}`);');
+    expect(script()).toMatch(/sed .*__SPM_VERIFY_RUN__/);
+    expect(script()).toContain(`'SPM_VERIFY '"$RUN_ID"' setCallback done'`);
+    expect(script()).toContain(`'SPM_VERIFY '"$RUN_ID"' upiApps='`);
+    expect(script()).toContain(`'SPM_VERIFY '"$RUN_ID"' onError bogus_order '`);
+    expect(script()).not.toMatch(
+      /grep -aq 'SPM_VERIFY (setCallback|upiApps|onError)/
+    );
+  });
+
+  it('reads only log lines written since this run launched', () => {
+    expect(script()).toContain('--start "$LAUNCHED_AT"');
+    expect(script()).not.toContain('--last ');
+  });
+});
+
+describe('README SPM section', () => {
+  const readme = (): string => read('README.md');
+
+  it('marks build-only rows as build, not as a run', () => {
+    expect(readme()).toMatch(
+      /\| 0\.85\.3 \(Expo 56\) \| CocoaPods \| +\| build \|/
+    );
+    expect(readme()).toMatch(/\| 0\.73\.11 \| CocoaPods \| +\| build/);
+    expect(readme()).not.toMatch(/\|\s*pass\s*\|/);
+  });
+
+  it('states that CocoaPods use_frameworks! is not supported yet', () => {
+    expect(readme()).toContain('`use_frameworks!` is not supported yet');
+    expect(readme()).not.toContain(
+      'Not covered: CocoaPods with `use_frameworks!`'
+    );
+  });
 });

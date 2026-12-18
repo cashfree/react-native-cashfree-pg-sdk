@@ -120,7 +120,11 @@ cd "$APP" || fail "init produced no $APP_NAME directory"
 
 # 3. Add the SDK from the tarball (lifecycle scripts off: `prepare` needs bob).
 step npm-install npm install "$TARBALL" --ignore-scripts
-cp "$SCRIPT_DIR/App.tsx" "$APP/App.tsx" || fail "cannot copy App.tsx"
+# Tag the markers with a token unique to this run: every run installs the same bundle
+# id printing the same markers, so an untagged grep could pass on an earlier run's lines.
+RUN_ID="run$(date +%s)p$$r$RANDOM"
+sed "s/__SPM_VERIFY_RUN__/$RUN_ID/" "$SCRIPT_DIR/App.tsx" > "$APP/App.tsx" || fail "cannot copy App.tsx"
+grep -q "const RUN = '$RUN_ID';" "$APP/App.tsx" || fail "App.tsx run token was not substituted"
 
 # 4. Native dependency resolution.
 if [ "$MODE" = spm ]; then
@@ -166,21 +170,22 @@ fi
 xcrun simctl uninstall "$UDID" "$BUNDLE_ID" > /dev/null 2>&1
 step install xcrun simctl install "$UDID" "$APP_BUNDLE"
 say "launch"
+LAUNCHED_AT="$(date '+%Y-%m-%d %H:%M:%S')"
 xcrun simctl launch "$UDID" "$BUNDLE_ID" > "$LOGS/launch.log" 2>&1 || fail "launch failed: $(tail -1 "$LOGS/launch.log")"
 sleep "$OBSERVE_SECONDS"
 # Read the log afterwards rather than streaming it: a stream attaches a moment after
 # launch and would miss the first markers. Run inside the simulator (no admin needed).
-xcrun simctl spawn "$UDID" log show --info --debug --style compact --last 5m \
-  --predicate 'eventMessage CONTAINS "SPM_VERIFY"' > "$LOGS/device.log" 2>&1
+xcrun simctl spawn "$UDID" log show --info --debug --style compact --start "$LAUNCHED_AT" \
+  --predicate "eventMessage CONTAINS \"SPM_VERIFY $RUN_ID\"" > "$LOGS/device.log" 2>&1
 
 # 9. Verdict.
 running=$(xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | awk -v id="UIKitApplication:$BUNDLE_ID" 'index($3, id) == 1 && $1 != "-" {print $1}' | head -1)
 [ -n "$running" ] || fail "app is not running after ${OBSERVE_SECONDS}s"
 CRASHES_AFTER="$(crash_count)"
 [ "$CRASHES_AFTER" = "$CRASHES_BEFORE" ] || fail "new crash report(s) for $APP_NAME in ~/Library/Logs/DiagnosticReports"
-grep -aq 'SPM_VERIFY setCallback done' "$LOGS/device.log" || fail "marker missing: setCallback done"
-grep -aq 'SPM_VERIFY upiApps=' "$LOGS/device.log" || fail "marker missing: upiApps"
-grep -aq 'SPM_VERIFY onError bogus_order ' "$LOGS/device.log" || fail "marker missing: onError for bogus_order (native -> JS did not round-trip)"
+grep -aq 'SPM_VERIFY '"$RUN_ID"' setCallback done' "$LOGS/device.log" || fail "marker missing: setCallback done"
+grep -aq 'SPM_VERIFY '"$RUN_ID"' upiApps=' "$LOGS/device.log" || fail "marker missing: upiApps"
+grep -aq 'SPM_VERIFY '"$RUN_ID"' onError bogus_order ' "$LOGS/device.log" || fail "marker missing: onError for bogus_order (native -> JS did not round-trip)"
 
 [ "$KEEP" = 1 ] || rm -rf "$WORK"
 result "PASS"

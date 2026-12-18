@@ -54,17 +54,23 @@ npx react-native spm update
   versions reach this package through SPM only.
 - Android is unchanged.
 
-Tested on the iOS simulator with Xcode 27.2:
+Tested with Xcode 27.2. **run** means built, launched on the iOS simulator, and a call checked
+in both directions between JavaScript and native; **build** means it compiles.
 
 | React Native | Package manager | Debug | Release |
 |---|---|---|---|
-| 0.89.1 | SPM | pass | pass |
-| 0.89.1 | CocoaPods | | pass |
-| 0.88.2 | SPM | pass | pass |
-| 0.85.3 (Expo 56) | CocoaPods | | pass |
-| 0.73.11 | CocoaPods | | pass |
+| 0.89.1 | SPM | run | run |
+| 0.89.1 | CocoaPods | | run |
+| 0.88.2 | SPM | run | run |
+| 0.85.3 (Expo 56) | CocoaPods | | build |
+| 0.73.11 | CocoaPods | | build |
 
-Not covered: CocoaPods with `use_frameworks!`, a real device, and iOS 13 or 14 at runtime.
+Xcode 27 accepts iOS deployment targets from 15.0 only, so the 0.73.11 build used 15.0 and the
+iOS 13.0 CocoaPods floor was not exercised.
+
+CocoaPods with `use_frameworks!` is not supported yet: the build stops with
+`react_native_cashfree_pg_sdk-Swift.h` not found. Not covered: a real device, and iOS 13 or 14 at
+runtime.
 
 ### iOS
 Add the following code to application's info.plist file.

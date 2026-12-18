@@ -1,7 +1,8 @@
 // Harness screen for scripts/spm-verify/run.sh. It is copied over the App.tsx of
 // a freshly generated React Native app and drives the SDK across the JS <-> native
 // boundary in both directions. run.sh greps the device log for the SPM_VERIFY
-// markers below, so their text is part of the contract.
+// markers below, so their text is part of the contract. run.sh replaces the RUN
+// placeholder with a per-run token, so a marker from an earlier run never counts.
 import React, { useEffect } from 'react';
 import { Text, View } from 'react-native';
 import {
@@ -15,8 +16,10 @@ import {
   Card,
 } from 'cashfree-pg-api-contract';
 
+const RUN = '__SPM_VERIFY_RUN__';
+
 const mark = (text: string): void => {
-  console.log(`SPM_VERIFY ${text}`);
+  console.log(`SPM_VERIFY ${RUN} ${text}`);
 };
 
 export default function App(): React.JSX.Element {
