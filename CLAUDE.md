@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is the **react-native-cashfree-pg-sdk** — a React Native SDK that bridges JavaScript and native payment processing (iOS/Android) for Cashfree Payment Gateway. It is distributed as an NPM package with native modules on both platforms.
 
-Current version: **3.1.1** (iOS native: 2.5.3, Android native: 2.8.1)
+Current version: **3.1.1** (iOS native: 2.5.3 under CocoaPods, 2.6.0 under SPM; Android native: 2.8.1)
 
 **Requires React Native 0.73.0 or newer.** As of 3.0.0 the SDK is a codegen TurboModule on
 both platforms and no longer depends on React Native's legacy-module interop layer; it still
@@ -189,6 +189,10 @@ natively before every payment.
 - **Prettier + ESLint** (`@react-native-community` config) enforced via pre-commit hooks (Husky + lint-staged).
 - **Commit messages** must follow Conventional Commits (enforced by commitlint).
 - **Versioning:** `package.json` `version` is the RN SDK version (the podspec and JS `version` field read it; JS sends it on every payment). `versionNumber` in `ios/Swift/CashfreePgApi.swift` reads `CashfreeNativeVersion.value` (`ios/Swift/CashfreeNativeVersion.swift`) and tracks the **native iOS SDK** version (used in the `setPlatform` tag), not the RN version — bump it only with a native SDK bump, together with the `CashfreePG` pod, the `Package.swift` pin and the `com.cashfree.pg:api` Gradle version.
+- **Source tag** (what each payment reports as its origin; the backend stores it): `{sdk}-{flavour}-{native SDK version}-{RN SDK version}-{device}-...`, for example `irnx-e-2.6.0-3.1.1-m-s-x-i-18.2` on iOS and `arnx-e-2.8.1-3.1.1-...` on Android. Flavours match Android's `CFSDKFlavour`: `d` drop, `i` UPI intent, `c` web checkout, `e` element (iOS subscription checkout keeps `sbc`).
+  - iOS builds the whole string in `CashfreePgApi.swift`: every flow must call `setPlatform`, or the native SDK reports the payment as a plain native iOS one (`iosx-...`). Slot 4 is `CashfreeRNVersion.value` (`ios/Swift/CashfreeRNVersion.swift`).
+  - Android: the native SDK builds the string. The module constructor calls `CFSDKFramework.REACT_NATIVE.withVersion(BuildConfig.RN_SDK_VERSION)` once, before any payment (each payment snapshots the tag when its framework and flavour are set). `android/build.gradle` reads `RN_SDK_VERSION` from `package.json`, so Android needs no bump.
+  - Never log payment payloads (session IDs, VPAs, card data) on either platform; a jest test guards the Android module.
 - **No `.js` copies in `src/`.** Metro resolves `.js` before `.ts`, so a stale `src/**/*.js` next to its `.ts` silently shadows it (the pre-3.0 `index.js` would resolve the old `NativeModules` code instead of the TurboModule). `src/` is TypeScript only; Metro and Jest read the `.ts` directly.
 - Build artifacts in `lib/` are **generated, not committed** — `lib/` is gitignored. The `prepare` script (`bob build`) regenerates it before `npm publish` and before git-dependency installs, so it is always present in the published tarball. Verify with `npm pack`.
 
@@ -211,6 +215,7 @@ Two release lines ship side by side:
    - `ios/Swift/CashfreeNativeVersion.swift` — the two version literals (SPM and CocoaPods; the native iOS SDK version, not the RN version). A jest test pins each to its manifest.
    - `android/build.gradle` — `com.cashfree.pg:api`
    - `package.json` — `version`
+   - `ios/Swift/CashfreeRNVersion.swift` — the same RN version, on **every** release (Swift cannot read `package.json` under SPM). A jest test fails if it differs from `package.json`.
 
    A new native method exposed to JS is more than a bump on 3.x: add it to the codegen spec (`src/NativeCashfreePgApi.ts`), the adapter (`ios/CashfreePgApiAdapter.mm`) and `CashfreePgApiModule.java`.
 2. **Bring in 2.x first.** After each 2.x release, merge `master` → `master_3.x.x` (merge, not cherry-pick). Then check that no `src/**/*.js` came along — `master` commits them, and one here silently shadows its `.ts` (see above).

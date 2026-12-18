@@ -50,7 +50,7 @@ public class CashfreePgApi: NSObject {
                     .setSession(subscriptionSessionObj)
                     .build()
                 let systemVersion = UIDevice.current.systemVersion
-                subscriptionWebCheckoutPayment.setPlatform("irnx-sbc-\(versionNumber)-x-m-s-x-i-\(systemVersion.prefix(4))")
+                subscriptionWebCheckoutPayment.setPlatform("irnx-sbc-\(versionNumber)-\(CashfreeRNVersion.value)-m-s-x-i-\(systemVersion.prefix(4))")
                 if let vc = RCTPresentedViewController() {
                     try CFPaymentGatewayService.getInstance().startSubscription(subscriptionWebCheckoutPayment, viewController: vc)
                 }
@@ -67,7 +67,9 @@ public class CashfreePgApi: NSObject {
                 let cfPaymentObject = try! CFWebCheckoutPayment.CFWebCheckoutPaymentBuilder()
                     .setSession(sessionObj)
                     .build()
-                cfPaymentObject.setCancelButtonVisibility(true)    
+                cfPaymentObject.setCancelButtonVisibility(true)
+                let systemVersion = UIDevice.current.systemVersion
+                cfPaymentObject.setPlatform("irnx-c-\(versionNumber)-\(CashfreeRNVersion.value)-m-s-x-i-\(systemVersion.prefix(4))")
                 if let vc = RCTPresentedViewController() {
                     try CFPaymentGatewayService.getInstance().doPayment(cfPaymentObject, viewController: vc)
                 }
@@ -212,7 +214,7 @@ public class CashfreePgApi: NSObject {
                     
                     let systemVersion = UIDevice.current.systemVersion
                     cardPayment.setCancelButtonVisibility(true)
-                    cardPayment.setPlatform("irnx-e-\(versionNumber)-x-m-s-x-i-\(systemVersion.prefix(4))")
+                    cardPayment.setPlatform("irnx-e-\(versionNumber)-\(CashfreeRNVersion.value)-m-s-x-i-\(systemVersion.prefix(4))")
                     
                     return cardPayment
                 }
@@ -236,7 +238,7 @@ public class CashfreePgApi: NSObject {
                     .setNetbanking(cfnetbanking!)
                     .build()
                 let systemVersion = UIDevice.current.systemVersion
-                netbankingPayment.setPlatform("irnx-e-\(versionNumber)-x-m-s-x-i-\(systemVersion.prefix(4))")
+                netbankingPayment.setPlatform("irnx-e-\(versionNumber)-\(CashfreeRNVersion.value)-m-s-x-i-\(systemVersion.prefix(4))")
                 netbankingPayment.setCancelButtonVisibility(true)
                 return netbankingPayment
             } catch let e {
@@ -259,7 +261,7 @@ public class CashfreePgApi: NSObject {
                     .setUPI(cfUPI!)
                     .build()
                 let systemVersion = UIDevice.current.systemVersion
-                upiPayment.setPlatform("irnx-e-\(versionNumber)-x-m-s-x-i-\(systemVersion.prefix(4))")
+                upiPayment.setPlatform("irnx-e-\(versionNumber)-\(CashfreeRNVersion.value)-m-s-x-i-\(systemVersion.prefix(4))")
 
                 return upiPayment
             } catch let e {
@@ -284,8 +286,8 @@ public class CashfreePgApi: NSObject {
                     .setTheme(theme!)
                     .setComponent(component!)
                     .build()
-                //                 let systemVersion = UIDevice.current.systemVersion
-                //                 nativePayment.setPlatform("irnx-d-" + (((output["version"]) as? String) ?? "") + "-3.3.9-m-s-x-i-\(systemVersion.prefix(4))")
+                let systemVersion = UIDevice.current.systemVersion
+                nativePayment.setPlatform("irnx-d-\(versionNumber)-\(CashfreeRNVersion.value)-m-s-x-i-\(systemVersion.prefix(4))")
                 return nativePayment
 
             } catch let e {
@@ -313,6 +315,8 @@ public class CashfreePgApi: NSObject {
                             .setTheme(theme!)
                             .setComponent(paymentComponents)
                             .build()
+                        let systemVersion = UIDevice.current.systemVersion
+                        nativePayment.setPlatform("irnx-i-\(versionNumber)-\(CashfreeRNVersion.value)-m-s-x-i-\(systemVersion.prefix(4))")
                         return nativePayment
 
                     } catch let e {
@@ -545,7 +549,7 @@ public class CashfreePgApi: NSObject {
                     .setSession(subsSession)
                     .build()
                 let systemVersion = UIDevice.current.systemVersion
-                cardSubsPayment.setPlatform("irnx-e-\(versionNumber)-x-m-s-x-i-\(systemVersion.prefix(4))")
+                cardSubsPayment.setPlatform("irnx-e-\(versionNumber)-\(CashfreeRNVersion.value)-m-s-x-i-\(systemVersion.prefix(4))")
                 return cardSubsPayment
             } catch let e {
                 let error = e as! CashfreeError
@@ -569,7 +573,7 @@ public class CashfreePgApi: NSObject {
                     .setSession(subsSession)
                     .build()
                 let systemVersion = UIDevice.current.systemVersion
-                upiSubsPayment.setPlatform("irnx-e-\(versionNumber)-x-m-s-x-i-\(systemVersion.prefix(4))")
+                upiSubsPayment.setPlatform("irnx-e-\(versionNumber)-\(CashfreeRNVersion.value)-m-s-x-i-\(systemVersion.prefix(4))")
                 return upiSubsPayment
             } catch let e {
                 let error = e as! CashfreeError
@@ -597,7 +601,7 @@ public class CashfreePgApi: NSObject {
                     .setNetbanking(cfNetBankingSubs)
                     .build()
                 let systemVersion = UIDevice.current.systemVersion
-                nbSubsPayment.setPlatform("irnx-e-\(versionNumber)-x-m-s-x-i-\(systemVersion.prefix(4))")
+                nbSubsPayment.setPlatform("irnx-e-\(versionNumber)-\(CashfreeRNVersion.value)-m-s-x-i-\(systemVersion.prefix(4))")
                 return nbSubsPayment
             } catch let e {
                 let error = e as! CashfreeError

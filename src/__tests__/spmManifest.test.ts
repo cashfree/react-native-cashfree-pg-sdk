@@ -24,6 +24,7 @@ describe('iOS source layout', () => {
       'CashfreeEmitter.swift',
       'CashfreeNativeVersion.swift',
       'CashfreePgApi.swift',
+      'CashfreeRNVersion.swift',
     ]);
   });
 
