@@ -22,6 +22,7 @@ describe('iOS source layout', () => {
       .sort();
     expect(swiftDir).toEqual([
       'CashfreeEmitter.swift',
+      'CashfreeNativeVersion.swift',
       'CashfreePgApi.swift',
     ]);
   });
@@ -143,6 +144,39 @@ describe('podspec', () => {
     expect(podspec).toContain('s.dependency "CashfreePG", "2.5.3"');
     expect(podspec).toContain(':ios => "13.0"');
     expect(podspec).toContain('s.frameworks = "WebKit"');
+  });
+});
+
+describe('native version', () => {
+  const versionFile = (): string =>
+    read('ios/Swift/CashfreeNativeVersion.swift');
+
+  it('SPM literal equals the manifest pin', () => {
+    const spm = versionFile().match(
+      /#if CASHFREE_SWIFTPM\s+(?:static let value = |return )?"([\d.]+)"/
+    );
+    const pin = read('Package.swift').match(/exact: "([\d.]+)"/);
+    expect(spm).not.toBeNull();
+    expect(pin).not.toBeNull();
+    expect(spm![1]).toBe(pin![1]);
+  });
+
+  it('pod literal equals the podspec pin', () => {
+    const pod = versionFile().match(
+      /#else\s+(?:static let value = |return )?"([\d.]+)"/
+    );
+    const pin = read('react-native-cashfree-pg-sdk.podspec').match(
+      /s\.dependency "CashfreePG", "([\d.]+)"/
+    );
+    expect(pod).not.toBeNull();
+    expect(pin).not.toBeNull();
+    expect(pod![1]).toBe(pin![1]);
+  });
+
+  it('the Swift implementation reads the constant', () => {
+    expect(read('ios/Swift/CashfreePgApi.swift')).toContain(
+      'CashfreeNativeVersion.value'
+    );
   });
 });
 

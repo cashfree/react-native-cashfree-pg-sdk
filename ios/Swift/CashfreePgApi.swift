@@ -7,7 +7,7 @@ import React
 public class CashfreePgApi: NSObject {
 
     var analyticsCallbackEnabled: Bool = false
-    private let versionNumber = "2.5.3"
+    private let versionNumber = CashfreeNativeVersion.value
 
     public override init() {
         super.init()
